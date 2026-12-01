@@ -310,6 +310,8 @@ struct Composer: View {
     var autofocus = false
     /// For an optional message, such as a review's.
     var allowsEmpty = false
+    /// Starting text, such as the body of a comment being edited.
+    var initialText = ""
     var onCancel: (() -> Void)?
     /// Another way to send the text, shown before the main button, such as starting a review.
     var secondaryLabel: String?
@@ -341,6 +343,7 @@ struct Composer: View {
                     submit(onSubmit)
                     return .handled
                 }
+                .onAppear { if text.isEmpty { text = initialText } }
                 .task { if autofocus { focused = true } } // onAppear is too early: the editor is not in the window yet
             HStack(spacing: 8) {
                 Text("⌘↩").font(.caption).foregroundStyle(.tertiary)

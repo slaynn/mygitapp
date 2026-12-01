@@ -121,6 +121,23 @@ final class PRDetailModel {
         }
     }
 
+    // MARK: Editing
+
+    /// What a body being edited belongs to: each kind has its own GitHub mutation.
+    enum EditTarget { case issueComment, reviewComment, review }
+
+    /// Replaces the body of the viewer's comment or review `id`. The reload brings the new text back.
+    func edit(_ target: EditTarget, id: String, body: String, app: AppState) async -> Bool {
+        let mutation = switch target {
+        case .issueComment: Queries.updateIssueComment
+        case .reviewComment: Queries.updateReviewComment
+        case .review: Queries.updateReview
+        }
+        return await perform(id, app) { client in
+            try await client.mutate(mutation, ["id": id, "body": body])
+        }
+    }
+
     // MARK: PR
 
     func comment(_ body: String, app: AppState) async -> Bool {

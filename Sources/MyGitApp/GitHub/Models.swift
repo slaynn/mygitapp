@@ -218,6 +218,8 @@ struct Review: Codable, Hashable, Identifiable {
     var url: URL
     var reactionGroups: [ReactionGroup]?
     var viewerCanReact: Bool?
+    /// Whether the viewer can edit the body; optional like `viewerCanReact`.
+    var viewerCanUpdate: Bool?
 }
 
 struct ReviewComment: Codable, Hashable, Identifiable {
@@ -232,6 +234,7 @@ struct ReviewComment: Codable, Hashable, Identifiable {
     var pullRequestReview: ReviewID?
     var reactionGroups: [ReactionGroup]?
     var viewerCanReact: Bool?
+    var viewerCanUpdate: Bool?
 }
 
 struct ReviewThread: Codable, Hashable, Identifiable {
@@ -291,6 +294,7 @@ struct IssueComment: Codable, Hashable, Identifiable {
     var url: URL
     var reactionGroups: [ReactionGroup]?
     var viewerCanReact: Bool?
+    var viewerCanUpdate: Bool?
 }
 
 /// One emoji's reactions on a comment, a review or a PR description, such as the 👍 Codex leaves when its review finds nothing.

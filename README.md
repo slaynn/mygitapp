@@ -25,6 +25,8 @@ Client GitHub natif macOS (SwiftUI), rapide, centré sur les repos que tu choisi
     une réaction ; cliquer une pastille ajoute ou retire la tienne (en bleu). Au survol, qui a réagi.
   - *Checks* : statut CI du dernier commit.
   - Actions : répondre, résoudre / rouvrir, commenter, reviewer, merger (squash / merge / rebase).
+  - *Édition* : le crayon d'un commentaire, d'un message de thread (en attente compris) ou du résumé d'une review
+    ouvre son texte dans un éditeur, là où GitHub permet de le modifier.
   - *Reviewers* : sous l'en-tête, les reviews en attente (retirables) et « Demander une review », une liste
     filtrable au clavier des personnes ayant accès au repo (suggestions de GitHub en tête) et des équipes de l'org.
   - **« Pour l'agent »** copie un thread (ou tous les non résolus) en markdown prêt à coller dans Codex / Claude.

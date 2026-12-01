@@ -12,6 +12,8 @@ struct ReviewThreadView: View {
 
     @State private var expanded: Bool?
     @State private var replying = false
+    /// ID of the comment being edited.
+    @State private var editing: String?
 
     var body: some View {
         let isExpanded = expanded ?? !(thread.isResolved || thread.isOutdated)
@@ -25,8 +27,16 @@ struct ReviewThreadView: View {
                 ForEach(thread.comments.nodes) { comment in
                     Divider()
                     VStack(alignment: .leading, spacing: 8) {
-                        AuthorLine(author: comment.author, action: "", date: comment.createdAt, url: comment.url)
-                        MarkdownBody(markdown: comment.body)
+                        AuthorLine(author: comment.author, action: "", date: comment.createdAt, url: comment.url,
+                                   onEdit: comment.viewerCanUpdate == true && editing != comment.id
+                                       ? { editing = comment.id } : nil)
+                        if editing == comment.id {
+                            EditComposer(markdown: comment.body, save: { text in
+                                await model.edit(.reviewComment, id: comment.id, body: text, app: app)
+                            }) { editing = nil }
+                        } else {
+                            MarkdownBody(markdown: comment.body)
+                        }
                         ReactionBar(subject: comment.id, groups: comment.reactionGroups,
                                     canReact: comment.viewerCanReact, model: model)
                     }

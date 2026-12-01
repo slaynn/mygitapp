@@ -114,7 +114,7 @@ enum Queries {
             nodes { requestedReviewer { __typename ... on User { login avatarUrl } ... on Team { name slug } ... on Bot { login avatarUrl } } }
           }
           reviews(first: 100) {
-            nodes { id author { login avatarUrl } state body submittedAt createdAt url \(reactionGroups) }
+            nodes { id author { login avatarUrl } state body submittedAt createdAt url viewerCanUpdate \(reactionGroups) }
           }
           reviewThreads(first: 100) {
             nodes {
@@ -123,7 +123,7 @@ enum Queries {
               resolvedBy { login }
               comments(first: 60) {
                 nodes {
-                  id author { login avatarUrl } body createdAt url diffHunk outdated
+                  id author { login avatarUrl } body createdAt url diffHunk outdated viewerCanUpdate
                   pullRequestReview { id } \(reactionGroups)
                 }
               }
@@ -134,7 +134,7 @@ enum Queries {
                                                  HEAD_REF_DELETED_EVENT, HEAD_REF_RESTORED_EVENT]) {
             nodes {
               __typename
-              ... on IssueComment { id author { login avatarUrl } body createdAt url \(reactionGroups) }
+              ... on IssueComment { id author { login avatarUrl } body createdAt url viewerCanUpdate \(reactionGroups) }
               ... on PullRequestCommit {
                 id
                 commit {
@@ -229,6 +229,23 @@ enum Queries {
     static let removeReaction = """
     mutation($subject: ID!, $content: ReactionContent!) {
       removeReaction(input: { subjectId: $subject, content: $content }) { clientMutationId }
+    }
+    """
+
+    static let updateIssueComment = """
+    mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { issueComment { id } } }
+    """
+
+    /// Also edits a comment of the pending review.
+    static let updateReviewComment = """
+    mutation($id: ID!, $body: String!) {
+      updatePullRequestReviewComment(input: { pullRequestReviewCommentId: $id, body: $body }) { pullRequestReviewComment { id } }
+    }
+    """
+
+    static let updateReview = """
+    mutation($id: ID!, $body: String!) {
+      updatePullRequestReview(input: { pullRequestReviewId: $id, body: $body }) { pullRequestReview { id } }
     }
     """
 
