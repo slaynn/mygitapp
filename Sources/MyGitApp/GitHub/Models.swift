@@ -263,7 +263,11 @@ struct ReviewThread: Codable, Hashable, Identifiable {
         guard let end, let start, end >= start else { return 1 }
         return end - start + 1
     }
-    var location: String { displayLine.map { "\(path):\($0)" } ?? path }
+    /// `path:12`, or `path:11-12` for a comment on several lines.
+    var location: String {
+        guard let end = displayLine else { return path }
+        return spanLength > 1 ? "\(path):\(end - spanLength + 1)-\(end)" : "\(path):\(end)"
+    }
     var priority: String? { root.flatMap { MarkdownPreprocessor.priority(in: $0.body) } }
 }
 

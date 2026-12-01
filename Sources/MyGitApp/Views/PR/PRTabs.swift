@@ -111,8 +111,10 @@ private struct FileDiffView: View {
     var canComment: Bool
     var isExpanded: Bool
     var toggle: () -> Void
-    /// The line whose comment composer is open.
-    @State private var draft: CommentTarget?
+    /// The lines whose comment composer is open.
+    @State private var draft: CommentRange?
+    /// The line clicked first, which a shift-click extends the selection from.
+    @State private var anchor: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -132,9 +134,9 @@ private struct FileDiffView: View {
                     }
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(lines) { line in
-                            let target = line.commentTarget
-                            DiffLineRow(line: line, highlighted: target != nil && target == draft,
-                                        onComment: canComment && target != nil ? { draft = target } : nil)
+                            DiffLineRow(line: line, highlighted: draft?.lineIDs.contains(line.id) == true,
+                                        onComment: canComment && line.commentTarget != nil
+                                            ? { select(line, in: lines) } : nil)
                             if let lineThreads = anchored[line.id] {
                                 VStack(alignment: .leading, spacing: 8) {
                                     ForEach(lineThreads) { ReviewThreadView(thread: $0, model: model, showExcerpt: false) }
@@ -142,16 +144,17 @@ private struct FileDiffView: View {
                                 .padding(10)
                                 .background(Theme.background)
                             }
-                            if let target, target == draft {
+                            if let range = draft, range.lineIDs.upperBound == line.id {
                                 // Like GitHub: during a review the comment joins it; otherwise it goes out
                                 // alone, or starts the review.
                                 let reviewing = model.pendingReview != nil
-                                Composer(placeholder: "Commenter la ligne \(target.line) (markdown)…",
+                                let hint = range.isMultiLine ? "" : " ; ⇧-clic sur le + d'une autre ligne pour en prendre plusieurs"
+                                Composer(placeholder: "Commenter \(range.label) (markdown\(hint))…",
                                          submitLabel: reviewing ? "Ajouter à la review" : "Commenter",
-                                         autofocus: true, onCancel: { draft = nil },
+                                         autofocus: true, onCancel: { draft = nil; anchor = nil },
                                          secondaryLabel: reviewing ? nil : "Commencer une review",
-                                         onSecondary: { await send($0, on: target, toReview: true) }) { text in
-                                    await send(text, on: target, toReview: reviewing)
+                                         onSecondary: { await send($0, on: range, toReview: true) }) { text in
+                                    await send(text, on: range, toReview: reviewing)
                                 }
                                 .padding(10)
                                 .background(Theme.background)
@@ -208,13 +211,25 @@ private struct FileDiffView: View {
         }
     }
 
-    private func send(_ text: String, on target: CommentTarget, toReview: Bool) async -> Bool {
-        let ok = if toReview {
-            await model.addReviewComment(path: file.filename, target, body: text, app: app)
+    /// A click on a line's "+" comments on that line; a shift-click extends the selection from the line clicked
+    /// first, like shift-clicking line numbers on GitHub. Out of its hunk, the shift-click starts over on its line.
+    private func select(_ line: DiffLine, in lines: [DiffLine]) {
+        if NSEvent.modifierFlags.contains(.shift), let anchor,
+           let range = DiffParser.commentRange(in: lines, from: anchor, to: line.id) {
+            draft = range
         } else {
-            await model.commentOnLine(path: file.filename, target, body: text, app: app)
+            anchor = line.id
+            draft = DiffParser.commentRange(in: lines, from: line.id, to: line.id)
         }
-        if ok { draft = nil }
+    }
+
+    private func send(_ text: String, on range: CommentRange, toReview: Bool) async -> Bool {
+        let ok = if toReview {
+            await model.addReviewComment(path: file.filename, range, body: text, app: app)
+        } else {
+            await model.commentOnLines(path: file.filename, range, body: text, app: app)
+        }
+        if ok { draft = nil; anchor = nil }
         return ok
     }
 

@@ -180,7 +180,8 @@ struct DiffExcerptView: View {
 struct DiffLineRow: View {
     var line: DiffLine
     var highlighted = false
-    /// Files tab: hovering the line shows a "+" over its marker that starts a comment on it.
+    /// Files tab: hovering the line shows a "+" over its marker that starts a comment on it, or with shift extends
+    /// the comment being written up to it.
     var onComment: (() -> Void)?
     @State private var hovering = false
 
@@ -212,7 +213,7 @@ struct DiffLineRow: View {
                                     .background(Theme.blue, in: RoundedRectangle(cornerRadius: 4))
                             }
                             .buttonStyle(.plain)
-                            .help("Commenter cette ligne")
+                            .help("Commenter cette ligne (⇧-clic : jusqu'à cette ligne)")
                         }
                     }
                 Text(line.text.isEmpty ? " " : line.text.replacingOccurrences(of: "\t", with: "    "))

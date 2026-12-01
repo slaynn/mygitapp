@@ -269,9 +269,11 @@ enum Queries {
     }
     """
 
+    /// `startLine` and `startSide` only for a comment on several lines.
     static let addReviewThread = """
-    mutation($review: ID!, $path: String!, $line: Int!, $side: DiffSide!, $body: String!) {
-      addPullRequestReviewThread(input: { pullRequestReviewId: $review, path: $path, line: $line, side: $side, body: $body }) {
+    mutation($review: ID!, $path: String!, $line: Int!, $side: DiffSide!, $startLine: Int, $startSide: DiffSide, $body: String!) {
+      addPullRequestReviewThread(input: { pullRequestReviewId: $review, path: $path, line: $line, side: $side,
+                                          startLine: $startLine, startSide: $startSide, body: $body }) {
         thread { id }
       }
     }
