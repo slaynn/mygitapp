@@ -9,10 +9,10 @@ struct RepoView: View {
     @State private var stars = Loader<[Date]>()
     @State private var contributors = Loader<[Contributor]>()
     @State private var prContext: NewPRContext?
-    @State private var tab = Tab.overview
+    @State private var tab = DebugHooks.initialPRTab == "releases" ? Tab.releases : .overview
     @State private var starring = false
 
-    enum Tab: Hashable { case overview, pulls }
+    enum Tab: Hashable { case overview, pulls, releases }
 
     private struct LoadKey: Hashable { var name: String; var tick: Int }
 
@@ -30,6 +30,7 @@ struct RepoView: View {
                         switch tab {
                         case .overview: overviewContent(repo)
                         case .pulls: RepoPullsTab(repo: repo)
+                        case .releases: RepoReleasesTab(repo: repo)
                         }
                     } else if overview.isLoading {
                         ProgressView().frame(maxWidth: .infinity).padding(60)
@@ -70,6 +71,7 @@ struct RepoView: View {
             HStack(spacing: 2) {
                 tabButton("Overview", .overview)
                 tabButton("Pull requests", .pulls, count: overview.value?.pullRequests.totalCount)
+                tabButton("Releases", .releases, count: overview.value?.releases.totalCount)
             }
             Spacer()
             if overview.isLoading { ProgressView().controlSize(.small) }
@@ -105,7 +107,7 @@ struct RepoView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 22)
         Divider()
-        StatCards(repo: repo, stars: stars.value)
+        StatCards(repo: repo, stars: stars.value, openReleases: { tab = .releases })
         Divider()
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {

@@ -535,6 +535,45 @@ struct PRFile: Codable, Hashable, Identifiable {
     var id: String { filename }
 }
 
+/// REST release, for the Releases tab and the self-update.
+struct GHRelease: Codable, Hashable, Identifiable {
+    struct Author: Codable, Hashable { var login: String; var avatar_url: URL? }
+    struct Asset: Codable, Hashable, Identifiable {
+        var id: Int
+        var name: String
+        var size: Int
+        var download_count: Int
+        var content_type: String?
+        /// API URL, which downloads private assets too (see `GitHubClient.downloadAsset`).
+        var url: URL
+
+        private static let textExtensions: Set<String> = ["txt", "text", "md", "log", "json", "csv", "tsv", "yml", "yaml",
+                                                          "xml", "toml", "ini", "conf", "env", "sh", "sha256", "sha512",
+                                                          "sql", "html", "diff", "patch"]
+        /// Small enough and textual enough to show in the app.
+        var isPreviewable: Bool {
+            let ext = (name as NSString).pathExtension.lowercased()
+            let type = content_type ?? ""
+            let textual = Self.textExtensions.contains(ext) || type.hasPrefix("text/")
+                || ["application/json", "application/xml", "application/x-yaml"].contains(type)
+            return textual && size <= 512 * 1024
+        }
+    }
+    var id: Int
+    var tag_name: String
+    var name: String?
+    var body: String?
+    var draft: Bool?
+    var prerelease: Bool?
+    var created_at: Date?
+    var published_at: Date?
+    var html_url: URL?
+    var author: Author?
+    var assets: [Asset]
+
+    var title: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? tag_name }
+}
+
 struct Contributor: Codable, Hashable, Identifiable {
     var login: String
     var avatar_url: URL?

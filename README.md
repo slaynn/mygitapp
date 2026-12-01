@@ -9,6 +9,10 @@ Client GitHub natif macOS (SwiftUI), rapide, centré sur les repos que tu choisi
   (un clone se résout tout seul vers son repo GitHub, worktrees compris). Réordonnables par drag & drop.
 - **Vue repo** : PRs ouvertes, CI des 7 derniers commits, dernière release, stars sur 30 jours, commits récents,
   langages, contributeurs, raccourcis vers le clone local (Finder, Terminal, éditeur).
+- **Releases** (onglet du repo, ou clic sur « Latest release ») : les 30 dernières, pièces jointes en tête puis
+  notes. Les pièces jointes texte (`.txt`, `.md`, `.json`, `.log`…, jusqu'à 512 Ko) s'affichent dans l'app, ouvertes
+  d'office pour la plus récente, avec « Copier » ; toute pièce jointe s'ouvre dans son app ou se télécharge dans
+  `~/Downloads` (dépôts privés compris).
 - **PRs** :
   - *Conversation* : chaque review affiche les threads qu'elle a ouverts, avec l'extrait de code ciblé et toutes
     les réponses ; les pushes et commentaires sont intercalés à leur date. Les threads résolus peuvent être masqués.

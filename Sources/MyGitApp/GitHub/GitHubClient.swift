@@ -106,15 +106,17 @@ final class GitHubClient: @unchecked Sendable {
         return try JSONDecoder.github.decode(T.self, from: data)
     }
 
-    /// Downloads a release asset (works for private repos) to a temporary file.
-    func downloadAsset(_ url: URL) async throws -> URL {
+    /// Downloads a release asset (works for private repos) to a temporary file called `name`.
+    func downloadAsset(_ url: URL, named name: String = "update.zip") async throws -> URL {
         var request = makeRequest(url)
         request.setValue("application/octet-stream", forHTTPHeaderField: "Accept")
         let (temp, response) = try await session.download(for: request, delegate: StripAuthOnRedirect())
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw GitHubError.http(http.statusCode, "téléchargement de \(url.lastPathComponent)")
         }
-        let destination = FileManager.default.temporaryDirectory.appendingPathComponent("MyGitApp-\(UUID().uuidString).zip")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MyGitApp-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let destination = folder.appendingPathComponent(name)
         try FileManager.default.moveItem(at: temp, to: destination)
         return destination
     }
@@ -392,6 +394,11 @@ extension GitHubClient {
             ReviewerCandidate(id: $0.id, isTeam: true, handle: $0.slug, name: $0.name)
         }
         return ReviewerCandidates(candidates: candidates, isComplete: isComplete)
+    }
+
+    /// The 30 latest releases, newest first (drafts too, for those who can see them).
+    func releases(_ nameWithOwner: String) async throws -> [GHRelease] {
+        try await rest("repos/\(nameWithOwner)/releases", query: ["per_page": "30"])
     }
 
     func contributors(_ nameWithOwner: String) async throws -> [Contributor] {

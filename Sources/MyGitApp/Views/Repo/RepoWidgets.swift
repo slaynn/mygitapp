@@ -86,6 +86,7 @@ private struct CountButton: View {
 struct StatCards: View {
     var repo: RepoOverview
     var stars: [Date]?
+    var openReleases: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -101,7 +102,7 @@ struct StatCards: View {
             Divider()
             cell(title: "Latest release") {
                 if let release = repo.latestRelease {
-                    Link(destination: release.url) {
+                    Button(action: openReleases) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(release.tagName).font(.system(size: 20, weight: .medium, design: .monospaced))
                             if let date = release.publishedAt {

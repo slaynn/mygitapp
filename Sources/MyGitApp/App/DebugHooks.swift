@@ -2,7 +2,7 @@ import AppKit
 
 /// Dev-only automation, inert unless `MYGITAPP_SNAPSHOT` is set:
 ///   MYGITAPP_OPEN=owner/repo | owner/repo#12 | inbox | reviews | prs | garden | manage | palette | newpr:owner/repo
-///   MYGITAPP_TAB=conversation | threads | files | checks           PR tab
+///   MYGITAPP_TAB=conversation | threads | files | checks           PR tab, or `releases` for the repo screen
 ///   MYGITAPP_VERDICT=safe | review | risky | blocked                verdict filter of the local branches screen
 ///   MYGITAPP_BRANCHES=base | compare [MYGITAPP_QUERY=text]          open a branch search of the new PR sheet
 ///   MYGITAPP_REVIEWERS=1                                           open the reviewer picker of the PR
