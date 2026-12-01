@@ -114,7 +114,7 @@ enum Queries {
             nodes { requestedReviewer { __typename ... on User { login avatarUrl } ... on Team { name slug } ... on Bot { login avatarUrl } } }
           }
           reviews(first: 100) {
-            nodes { id author { login avatarUrl } state body submittedAt createdAt url \(reactionGroups) }
+            nodes { id author { login avatarUrl } state body submittedAt createdAt url viewerCanUpdate \(reactionGroups) }
           }
           reviewThreads(first: 100) {
             nodes {
@@ -123,7 +123,7 @@ enum Queries {
               resolvedBy { login }
               comments(first: 60) {
                 nodes {
-                  id author { login avatarUrl } body createdAt url diffHunk outdated
+                  id author { login avatarUrl } body createdAt url diffHunk outdated viewerCanUpdate
                   pullRequestReview { id } \(reactionGroups)
                 }
               }
@@ -134,7 +134,7 @@ enum Queries {
                                                  HEAD_REF_DELETED_EVENT, HEAD_REF_RESTORED_EVENT]) {
             nodes {
               __typename
-              ... on IssueComment { id author { login avatarUrl } body createdAt url \(reactionGroups) }
+              ... on IssueComment { id author { login avatarUrl } body createdAt url viewerCanUpdate \(reactionGroups) }
               ... on PullRequestCommit {
                 id
                 commit {
@@ -232,6 +232,23 @@ enum Queries {
     }
     """
 
+    static let updateIssueComment = """
+    mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { issueComment { id } } }
+    """
+
+    /// Also edits a comment of the pending review.
+    static let updateReviewComment = """
+    mutation($id: ID!, $body: String!) {
+      updatePullRequestReviewComment(input: { pullRequestReviewCommentId: $id, body: $body }) { pullRequestReviewComment { id } }
+    }
+    """
+
+    static let updateReview = """
+    mutation($id: ID!, $body: String!) {
+      updatePullRequestReview(input: { pullRequestReviewId: $id, body: $body }) { pullRequestReview { id } }
+    }
+    """
+
     static let resolveThread = """
     mutation($thread: ID!) { resolveReviewThread(input: { threadId: $thread }) { thread { id isResolved } } }
     """
@@ -252,9 +269,11 @@ enum Queries {
     }
     """
 
+    /// `startLine` and `startSide` only for a comment on several lines.
     static let addReviewThread = """
-    mutation($review: ID!, $path: String!, $line: Int!, $side: DiffSide!, $body: String!) {
-      addPullRequestReviewThread(input: { pullRequestReviewId: $review, path: $path, line: $line, side: $side, body: $body }) {
+    mutation($review: ID!, $path: String!, $line: Int!, $side: DiffSide!, $startLine: Int, $startSide: DiffSide, $body: String!) {
+      addPullRequestReviewThread(input: { pullRequestReviewId: $review, path: $path, line: $line, side: $side,
+                                          startLine: $startLine, startSide: $startSide, body: $body }) {
         thread { id }
       }
     }

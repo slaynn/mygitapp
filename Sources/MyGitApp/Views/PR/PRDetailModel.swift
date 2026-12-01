@@ -48,14 +48,18 @@ final class PRDetailModel {
         if !ok { updateThread(thread.id) { $0.isResolved = !resolved } }
     }
 
-    /// Starts a thread on one line of the diff, published right away like GitHub's "Add single comment".
-    /// The reload brings the new thread back, anchored to its line in the Files tab.
-    func commentOnLine(path: String, _ target: CommentTarget, body: String, app: AppState) async -> Bool {
+    /// Starts a thread on lines of the diff, published right away like GitHub's "Add single comment".
+    /// The reload brings the new thread back, anchored to its last line in the Files tab.
+    func commentOnLines(path: String, _ range: CommentRange, body: String, app: AppState) async -> Bool {
         guard let pr = detail.value else { return false }
-        return await perform("line-comment", app) { [ref] client in
-            try await client.restSend("POST", "repos/\(ref.owner)/\(ref.name)/pulls/\(ref.number)/comments",
-                                      body: ["body": body, "commit_id": pr.extra.headRefOid, "path": path,
-                                             "line": target.line, "side": target.side])
+        var payload: [String: Any] = ["body": body, "commit_id": pr.extra.headRefOid, "path": path,
+                                      "line": range.end.line, "side": range.end.side]
+        if range.isMultiLine {
+            payload["start_line"] = range.start.line
+            payload["start_side"] = range.start.side
+        }
+        return await perform("line-comment", app) { [ref, payload] client in
+            try await client.restSend("POST", "repos/\(ref.owner)/\(ref.name)/pulls/\(ref.number)/comments", body: payload)
         }
     }
 
@@ -81,12 +85,16 @@ final class PRDetailModel {
         }
     }
 
-    /// Adds a line comment to the pending review, starting the review with it when there is none yet.
-    func addReviewComment(path: String, _ target: CommentTarget, body: String, app: AppState) async -> Bool {
+    /// Adds a comment on lines of the diff to the pending review, starting the review with it when there is none yet.
+    func addReviewComment(path: String, _ range: CommentRange, body: String, app: AppState) async -> Bool {
         guard let pr = detail.value else { return false }
         let pending = pendingReview?.id
-        return await perform("review", app) { client in
-            let thread: [String: Any] = ["path": path, "line": target.line, "side": target.side, "body": body]
+        var thread: [String: Any] = ["path": path, "line": range.end.line, "side": range.end.side, "body": body]
+        if range.isMultiLine {
+            thread["startLine"] = range.start.line
+            thread["startSide"] = range.start.side
+        }
+        return await perform("review", app) { [thread] client in
             if let pending {
                 try await client.mutate(Queries.addReviewThread, thread.merging(["review": pending]) { $1 })
             } else {
@@ -118,6 +126,23 @@ final class PRDetailModel {
         guard let comment = thread.root else { return }
         _ = await perform(thread.id, app) { client in
             try await client.mutate(Queries.deleteReviewComment, ["id": comment.id])
+        }
+    }
+
+    // MARK: Editing
+
+    /// What a body being edited belongs to: each kind has its own GitHub mutation.
+    enum EditTarget { case issueComment, reviewComment, review }
+
+    /// Replaces the body of the viewer's comment or review `id`. The reload brings the new text back.
+    func edit(_ target: EditTarget, id: String, body: String, app: AppState) async -> Bool {
+        let mutation = switch target {
+        case .issueComment: Queries.updateIssueComment
+        case .reviewComment: Queries.updateReviewComment
+        case .review: Queries.updateReview
+        }
+        return await perform(id, app) { client in
+            try await client.mutate(mutation, ["id": id, "body": body])
         }
     }
 

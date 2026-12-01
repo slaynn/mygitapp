@@ -30,7 +30,10 @@ struct ConversationTab: View {
                     CommentCard(author: comment.author, date: comment.createdAt, url: comment.url,
                                 markdown: comment.body, action: "a commenté",
                                 reactions: ReactionBar(subject: comment.id, groups: comment.reactionGroups,
-                                                       canReact: comment.viewerCanReact, model: model))
+                                                       canReact: comment.viewerCanReact, model: model),
+                                save: comment.viewerCanUpdate == true ? { text in
+                                    await model.edit(.issueComment, id: comment.id, body: text, app: app)
+                                } : nil)
                 case .commits(let commits):
                     PushedCommits(commits: commits)
                 case .event(let type, let event):
@@ -85,6 +88,8 @@ struct AuthorLine: View {
     var action: String
     var date: Date
     var url: URL?
+    /// Shows a pencil that opens the body in an editor, for the viewer's own comments.
+    var onEdit: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 7) {
@@ -94,6 +99,12 @@ struct AuthorLine: View {
             Text(date.shortAgo).font(.system(size: 12)).foregroundStyle(.secondary)
                 .help(date.formatted(date: .abbreviated, time: .shortened))
             Spacer()
+            if let onEdit {
+                Button(action: onEdit) { Image(systemName: "pencil") }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.tertiary)
+                    .help("Modifier")
+            }
             if let url {
                 Button { NSWorkspace.shared.open(url) } label: { Image(systemName: "arrow.up.right") }
                     .buttonStyle(.plain)
@@ -112,16 +123,22 @@ struct CommentCard: View {
     var action: String
     var emptyText: String?
     var reactions: ReactionBar?
+    /// Saves an edited body; nil when the viewer can't edit it.
+    var save: ((String) async -> Bool)?
+    @State private var editing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AuthorLine(author: author, action: action, date: date, url: url)
+            AuthorLine(author: author, action: action, date: date, url: url,
+                       onEdit: save != nil && !editing ? { editing = true } : nil)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .background(Theme.raised)
             Divider()
             VStack(alignment: .leading, spacing: 10) {
-                if markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if editing, let save {
+                    EditComposer(markdown: markdown, save: save) { editing = false }
+                } else if markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(emptyText ?? "").foregroundStyle(.secondary).font(.callout)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
@@ -133,6 +150,22 @@ struct CommentCard: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .card()
+    }
+}
+
+/// The editor that replaces a comment's body while the viewer edits it; closes once GitHub has the new text.
+struct EditComposer: View {
+    var markdown: String
+    var save: (String) async -> Bool
+    var close: () -> Void
+
+    var body: some View {
+        Composer(placeholder: "Commentaire (markdown)…", submitLabel: "Enregistrer", autofocus: true,
+                 initialText: markdown, onCancel: close) { text in
+            let ok = await save(text)
+            if ok { close() }
+            return ok
+        }
     }
 }
 
@@ -225,20 +258,25 @@ struct ReactionBar: View {
 
 /// A review: its verdict, its summary body and, nested underneath, the threads it opened.
 struct ReviewCard: View {
+    @Environment(AppState.self) private var app
     var group: ReviewGroup
     var model: PRDetailModel
     var hideResolved: Bool
     @State private var bodyExpanded: Bool?
+    @State private var editing = false
 
     var body: some View {
         let review = group.review
         let visible = group.threads.filter { !(hideResolved && $0.isResolved) }
         let hidden = group.threads.count - visible.count
         let hasBody = !review.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        // A review without a summary has nothing to edit; its comments are edited in their threads.
+        let canEdit = hasBody && review.viewerCanUpdate == true
 
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                AuthorLine(author: review.author, action: verb(review.state), date: review.submittedAt ?? review.createdAt, url: review.url)
+                AuthorLine(author: review.author, action: verb(review.state), date: review.submittedAt ?? review.createdAt,
+                           url: review.url, onEdit: canEdit && !editing ? { editing = true } : nil)
             }
             .overlay(alignment: .trailing) {
                 HStack(spacing: 6) {
@@ -248,7 +286,7 @@ struct ReviewCard: View {
                               color: group.threads.allSatisfy(\.isResolved) ? Theme.green : Theme.orange)
                     }
                 }
-                .padding(.trailing, 28)
+                .padding(.trailing, canEdit ? 50 : 28) // clear of the pencil and link buttons
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
@@ -259,7 +297,11 @@ struct ReviewCard: View {
                 // Long bot summaries collapse once their threads are all addressed.
                 let expanded = bodyExpanded ?? !(group.threads.allSatisfy(\.isResolved) && !group.threads.isEmpty)
                 VStack(alignment: .leading, spacing: 6) {
-                    if expanded {
+                    if editing {
+                        EditComposer(markdown: review.body, save: { text in
+                            await model.edit(.review, id: review.id, body: text, app: app)
+                        }) { editing = false }
+                    } else if expanded {
                         MarkdownBody(markdown: review.body)
                     }
                     ReactionBar(subject: review.id, groups: review.reactionGroups, canReact: review.viewerCanReact,

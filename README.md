@@ -9,13 +9,17 @@ Client GitHub natif macOS (SwiftUI), rapide, centré sur les repos que tu choisi
   (un clone se résout tout seul vers son repo GitHub, worktrees compris). Réordonnables par drag & drop.
 - **Vue repo** : PRs ouvertes, CI des 7 derniers commits, dernière release, stars sur 30 jours, commits récents,
   langages, contributeurs, raccourcis vers le clone local (Finder, Terminal, éditeur).
+- **Releases** (onglet du repo, ou clic sur « Latest release ») : les 30 dernières, pièces jointes en tête puis
+  notes. Les pièces jointes texte (`.txt`, `.md`, `.json`, `.log`…, jusqu'à 512 Ko) s'affichent dans l'app, ouvertes
+  d'office pour la plus récente, avec « Copier » ; toute pièce jointe s'ouvre dans son app ou se télécharge dans
+  `~/Downloads` (dépôts privés compris).
 - **PRs** :
   - *Conversation* : chaque review affiche les threads qu'elle a ouverts, avec l'extrait de code ciblé et toutes
     les réponses ; les pushes et commentaires sont intercalés à leur date. Les threads résolus peuvent être masqués.
   - *Threads* : tous les threads groupés par fichier, comme une to-do pour traiter une review.
   - *Files* : le diff, avec les threads insérés à leur ligne. Au survol d'une ligne, un « + » ouvre un commentaire
-    sur cette ligne : « Commenter » le publie seul, « Commencer une review » ou « Ajouter à la review » le garde
-    en attente.
+    sur cette ligne ; ⇧-clic sur le « + » d'une autre ligne du même hunk étend le commentaire jusqu'à elle, comme
+    sur GitHub. « Commenter » le publie seul, « Commencer une review » ou « Ajouter à la review » le garde en attente.
   - *Review* : « Commencer une review » (en-tête) ouvre une review en attente. GitHub la garde, visible de toi seul
     (y compris sur github.com), jusqu'à l'envoi. Ses commentaires portent le badge « En attente » et peuvent être
     retirés ; « Terminer la review (n) » envoie tout en une fois, avec un message et Commenter / Approuver /
@@ -25,6 +29,8 @@ Client GitHub natif macOS (SwiftUI), rapide, centré sur les repos que tu choisi
     une réaction ; cliquer une pastille ajoute ou retire la tienne (en bleu). Au survol, qui a réagi.
   - *Checks* : statut CI du dernier commit.
   - Actions : répondre, résoudre / rouvrir, commenter, reviewer, merger (squash / merge / rebase).
+  - *Édition* : le crayon d'un commentaire, d'un message de thread (en attente compris) ou du résumé d'une review
+    ouvre son texte dans un éditeur, là où GitHub permet de le modifier.
   - *Reviewers* : sous l'en-tête, les reviews en attente (retirables) et « Demander une review », une liste
     filtrable au clavier des personnes ayant accès au repo (suggestions de GitHub en tête) et des équipes de l'org.
   - **« Pour l'agent »** copie un thread (ou tous les non résolus) en markdown prêt à coller dans Codex / Claude.

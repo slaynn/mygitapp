@@ -25,15 +25,6 @@ struct AppVersion: Comparable, CustomStringConvertible {
     static func == (lhs: AppVersion, rhs: AppVersion) -> Bool { !(lhs < rhs) && !(rhs < lhs) }
 }
 
-struct GHRelease: Decodable {
-    struct Asset: Decodable {
-        var name: String
-        var url: URL
-    }
-    var tag_name: String
-    var assets: [Asset]
-}
-
 /// Self-update from the repo's GitHub releases.
 ///
 /// The new version is downloaded and verified in the background, then swapped in either on
@@ -123,7 +114,7 @@ final class Updater {
             .appendingPathComponent("MyGitApp/Updates/\(version)", isDirectory: true)
         try? fm.removeItem(at: dir)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? fm.removeItem(at: zip) }
+        defer { try? fm.removeItem(at: zip.deletingLastPathComponent()) } // the download's own temporary folder
 
         guard Shell.run("/usr/bin/ditto", ["-x", "-k", zip.path, dir.path]) != nil else {
             throw UpdateError("Impossible d'extraire l'archive.")

@@ -218,6 +218,8 @@ struct Review: Codable, Hashable, Identifiable {
     var url: URL
     var reactionGroups: [ReactionGroup]?
     var viewerCanReact: Bool?
+    /// Whether the viewer can edit the body; optional like `viewerCanReact`.
+    var viewerCanUpdate: Bool?
 }
 
 struct ReviewComment: Codable, Hashable, Identifiable {
@@ -232,6 +234,7 @@ struct ReviewComment: Codable, Hashable, Identifiable {
     var pullRequestReview: ReviewID?
     var reactionGroups: [ReactionGroup]?
     var viewerCanReact: Bool?
+    var viewerCanUpdate: Bool?
 }
 
 struct ReviewThread: Codable, Hashable, Identifiable {
@@ -260,7 +263,11 @@ struct ReviewThread: Codable, Hashable, Identifiable {
         guard let end, let start, end >= start else { return 1 }
         return end - start + 1
     }
-    var location: String { displayLine.map { "\(path):\($0)" } ?? path }
+    /// `path:12`, or `path:11-12` for a comment on several lines.
+    var location: String {
+        guard let end = displayLine else { return path }
+        return spanLength > 1 ? "\(path):\(end - spanLength + 1)-\(end)" : "\(path):\(end)"
+    }
     var priority: String? { root.flatMap { MarkdownPreprocessor.priority(in: $0.body) } }
 }
 
@@ -291,6 +298,7 @@ struct IssueComment: Codable, Hashable, Identifiable {
     var url: URL
     var reactionGroups: [ReactionGroup]?
     var viewerCanReact: Bool?
+    var viewerCanUpdate: Bool?
 }
 
 /// One emoji's reactions on a comment, a review or a PR description, such as the 👍 Codex leaves when its review finds nothing.
@@ -525,6 +533,45 @@ struct PRFile: Codable, Hashable, Identifiable {
     var patch: String?
     var previous_filename: String?
     var id: String { filename }
+}
+
+/// REST release, for the Releases tab and the self-update.
+struct GHRelease: Codable, Hashable, Identifiable {
+    struct Author: Codable, Hashable { var login: String; var avatar_url: URL? }
+    struct Asset: Codable, Hashable, Identifiable {
+        var id: Int
+        var name: String
+        var size: Int
+        var download_count: Int
+        var content_type: String?
+        /// API URL, which downloads private assets too (see `GitHubClient.downloadAsset`).
+        var url: URL
+
+        private static let textExtensions: Set<String> = ["txt", "text", "md", "log", "json", "csv", "tsv", "yml", "yaml",
+                                                          "xml", "toml", "ini", "conf", "env", "sh", "sha256", "sha512",
+                                                          "sql", "html", "diff", "patch"]
+        /// Small enough and textual enough to show in the app.
+        var isPreviewable: Bool {
+            let ext = (name as NSString).pathExtension.lowercased()
+            let type = content_type ?? ""
+            let textual = Self.textExtensions.contains(ext) || type.hasPrefix("text/")
+                || ["application/json", "application/xml", "application/x-yaml"].contains(type)
+            return textual && size <= 512 * 1024
+        }
+    }
+    var id: Int
+    var tag_name: String
+    var name: String?
+    var body: String?
+    var draft: Bool?
+    var prerelease: Bool?
+    var created_at: Date?
+    var published_at: Date?
+    var html_url: URL?
+    var author: Author?
+    var assets: [Asset]
+
+    var title: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? tag_name }
 }
 
 struct Contributor: Codable, Hashable, Identifiable {

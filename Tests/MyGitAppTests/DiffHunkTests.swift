@@ -41,6 +41,19 @@ import Testing
         #expect(lines[6].commentTarget == nil)
     }
 
+    @Test func commentRangesStayInOneHunk() {
+        let lines = DiffParser.parse(patch)
+        // Selected bottom-up: still from the first line to the last, each on its own side.
+        let range = DiffParser.commentRange(in: lines, from: 4, to: 2)
+        #expect(range == CommentRange(start: CommentTarget(side: "LEFT", line: 11),
+                                      end: CommentTarget(side: "RIGHT", line: 12), lineIDs: 2...4))
+        #expect(range?.isMultiLine == true)
+        #expect(DiffParser.commentRange(in: lines, from: 3, to: 3)?.isMultiLine == false)
+        // Across the second hunk header, or from a line that takes no comment.
+        #expect(DiffParser.commentRange(in: lines, from: 5, to: 8) == nil)
+        #expect(DiffParser.commentRange(in: lines, from: 0, to: 2) == nil)
+    }
+
     @Test func parsesHeaders() {
         #expect(DiffParser.parseHeader("@@ -1 +1 @@")! == (1, 1))
         #expect(DiffParser.parseHeader("@@ -12,7 +15,9 @@ context")! == (12, 15))

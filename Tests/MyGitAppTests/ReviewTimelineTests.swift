@@ -90,7 +90,8 @@ private func loadFixture() throws -> PRDetail {
         let threads = try loadFixture().extra.reviewThreads.nodes
         #expect(threads[0].priority == "P1")
         #expect(threads[0].spanLength == 2)
-        #expect(threads[0].location == "src/panel.tsx:12")
+        #expect(threads[0].location == "src/panel.tsx:11-12")
+        #expect(threads[2].location == "src/panel.tsx:4")
         #expect(threads[2].displayLine == 4)
         #expect(threads[2].spanLength == 1)
     }
@@ -99,7 +100,7 @@ private func loadFixture() throws -> PRDetail {
         let pr = try loadFixture()
         let prompt = ReviewTimeline.agentPrompt(for: [pr.extra.reviewThreads.nodes[0]], pr: pr.summary.ref)
         #expect(prompt.contains("acme/app#42"))
-        #expect(prompt.contains("### src/panel.tsx:12 [P1]"))
+        #expect(prompt.contains("### src/panel.tsx:11-12 [P1]"))
         #expect(prompt.contains("```diff\n"))
         #expect(prompt.contains("+    showToggle();"))
         #expect(prompt.contains("[P1]  Block archiving"))
