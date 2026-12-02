@@ -1,5 +1,5 @@
 # Every push to main: run the tests, build MyGitApp.app and publish it as a GitHub release.
-# Runs on the Mac mini self-hosted runner, using its installed Xcode.
+# Runs on a GitHub-hosted macOS runner (free for public repos), using the image's default Xcode.
 name: Release
 
 on:
@@ -18,15 +18,11 @@ concurrency:
 
 jobs:
   release:
-    # Self-hosted runner on the Mac mini (~/ci/mygitapp/runner): no hosted macOS minutes used.
-    # If the Mac mini is off, the job waits in the queue until it's back.
-    runs-on: [self-hosted, macOS, ARM64, mygitapp]
+    # macOS 15 with Xcode 16, as the README requires. Each run starts from a clean machine.
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-        with:
-          # Keep .build between runs for incremental builds.
-          clean: false
 
       - name: Test
         run: swift test
