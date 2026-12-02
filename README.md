@@ -77,9 +77,8 @@ Chaque push sur `main` (hors changements de `.md`) lance `.github/workflows/rele
 puis une release GitHub `vX.Y.N` avec `MyGitApp-X.Y.N.zip` (`X.Y` vient du fichier `VERSION`, `N` est le
 numéro du run).
 
-Le job tourne sur le runner self-hosted du Mac mini (`~/ci/mygitapp/runner`, service launchd
-`actions.runner.slaynn-mygitapp.mac-mini-m1-mygitapp`) : aucune minute GitHub consommée. Si le Mac mini est
-éteint, le job attend dans la file jusqu'à son retour.
+Le job tourne sur un runner macOS hébergé par GitHub (`macos-15`, Xcode 16), gratuit pour un dépôt public.
+Chaque run part d'une machine vierge : pas de build incrémental.
 
 L'app installée dans `/Applications` se met à jour seule : au lancement puis toutes les 4 h, elle vérifie la
 dernière release, la télécharge et la vérifie en arrière-plan, puis propose « Redémarrer pour passer en X.Y.N »
